@@ -1,0 +1,410 @@
+<!-- ======================================================================= -->
+<!--   BIBLIOTECA DE DOCUMENTOS (VISTA PREVIA SOLO PARA PDF)   -->
+<!-- ======================================================================= -->
+
+<!-- 1. ESTILOS CSS (Con Media Queries, Spinner y mejoras de UI/UX) -->
+<style>
+    :root {
+        --color-primario: #007bff;
+        --color-primario-hover: #0056b3;
+        --color-fondo: #f8f9fa;
+        --color-texto: #212529;
+        --color-texto-secundario: #6c757d;
+        --color-borde: #e9ecef;
+        --color-blanco: #fff;
+        --sombra-suave: 0 2px 4px rgba(0,0,0,0.05);
+        --sombra-media: 0 4px 15px rgba(0,0,0,0.08);
+    }
+    .gestor-documental-app { 
+        max-width: 1200px; 
+        margin: 25px auto; 
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background-color: var(--color-blanco); 
+        border-radius: 12px; 
+        box-shadow: var(--sombra-media); 
+        overflow: hidden; 
+    }
+    .gd-header { 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+        padding: 20px 25px; 
+        background-color: var(--color-blanco); 
+        border-bottom: 1px solid var(--color-borde); 
+        gap: 20px; 
+    }
+    .gd-header h2 { 
+        margin: 0; 
+        color: var(--color-texto); 
+        flex-shrink: 0; 
+        font-size: 1.5em;
+    }
+    #gd-search-input { 
+        flex-grow: 1; 
+        padding: 10px 15px; 
+        border-radius: 8px; 
+        border: 1px solid var(--color-borde);
+        font-size: 1em;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    #gd-search-input:focus {
+        outline: none;
+        border-color: var(--color-primario);
+        box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.15);
+    }
+    .gd-main-content { display: flex; flex-direction: row; }
+    .gd-sidebar { 
+        width: 240px; 
+        padding: 20px; 
+        border-right: 1px solid var(--color-borde); 
+        background-color: var(--color-blanco); 
+        flex-shrink: 0; 
+    }
+    .gd-sidebar h3 { margin-top: 0; font-size: 1.1em; text-transform: uppercase; color: var(--color-texto-secundario); }
+    .gd-category-list { list-style: none; padding: 0; margin: 0; }
+    .gd-category-list li { 
+        padding: 12px 15px; 
+        cursor: pointer; 
+        border-radius: 8px; 
+        transition: background-color 0.2s, color 0.2s; 
+        font-weight: 500;
+        color: #495057;
+    }
+    .gd-category-list li:hover { 
+        background-color: var(--color-borde); 
+        color: var(--color-texto);
+    }
+    .gd-category-list li.active { 
+        background-color: var(--color-primario); 
+        color: var(--color-blanco); 
+        font-weight: 600;
+    }
+    .gd-document-list-container { flex-grow: 1; padding: 20px; min-height: 300px; }
+    #gd-document-list { list-style: none; padding: 0; margin: 0; }
+    .gd-document-item { 
+        display: flex; 
+        align-items: center; 
+        padding: 20px; 
+        border-bottom: 1px solid var(--color-borde); 
+        transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s;
+        position: relative;
+    }
+    .gd-document-item:hover { 
+        background-color: var(--color-blanco);
+        transform: translateY(-3px);
+        box-shadow: var(--sombra-media);
+        z-index: 10;
+    }
+    
+    .gd-file-icon { margin-right: 15px; display: flex; align-items: center; justify-content: center; width: 32px; flex-shrink: 0; }
+    .gd-file-icon img { width: 32px; height: 32px; }
+
+    .gd-file-info { flex-grow: 1; }
+    .gd-file-info h4 { 
+        margin: 0 0 5px 0; 
+        font-weight: 600;
+        color: #343a40;
+    }
+    .gd-file-info p { margin: 0; font-size: 0.9em; color: var(--color-texto-secundario); }
+    
+    .gd-file-actions { display: flex; flex-direction: column; gap: 8px; min-width: 130px; text-align: center; }
+    .gd-file-actions button, .gd-file-actions a { 
+        padding: 8px 12px; 
+        text-decoration: none; 
+        border-radius: 8px; 
+        border: 2px solid transparent;
+        cursor: pointer; 
+        width: 100%; 
+        box-sizing: border-box; 
+        font-weight: 600;
+        transition: all 0.2s ease-in-out;
+    }
+    .gd-file-actions button:hover, .gd-file-actions a:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--sombra-suave);
+    }
+    .gd-file-actions a { /* Descargar */
+        background-color: var(--color-primario); 
+        color: var(--color-blanco);
+    }
+    .gd-file-actions a:hover {
+        background-color: var(--color-primario-hover);
+    }
+    .gd-file-actions .preview-btn { /* Vista Previa */
+        background-color: var(--color-blanco);
+        border: 2px solid var(--color-texto-secundario);
+        color: var(--color-texto-secundario);
+    }
+    .gd-file-actions .preview-btn:hover {
+        background-color: var(--color-texto-secundario);
+        color: var(--color-blanco);
+        border-color: var(--color-texto-secundario);
+    }
+
+    .gd-preview-modal { display: none; position: fixed; z-index: 1050; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.8); }
+    .gd-preview-modal-content { position: relative; margin: 4% auto; padding: 0; width: 85%; height: 90%; }
+    .gd-preview-modal .close-btn { position: absolute; top: -40px; right: 0; color: #fff; font-size: 40px; font-weight: bold; cursor: pointer; transition: color 0.3s; }
+    .gd-preview-modal .close-btn:hover { color: #ccc; }
+    #gd-preview-iframe { width: 100%; height: 100%; border: 2px solid #fff; background-color: #555; }
+
+    .spinner {
+        border: 5px solid #f3f3f3;
+        border-top: 5px solid var(--color-primario);
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        animation: spin 1s linear infinite;
+        margin: 40px auto;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 768px) {
+        .gestor-documental-app { margin: 0; border-radius: 0; }
+        .gd-main-content { flex-direction: column; }
+        .gd-sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--color-borde); }
+        .gd-header { flex-direction: column; align-items: flex-start; }
+        #gd-search-input { width: 100%; }
+        .gd-document-item { flex-direction: column; align-items: flex-start; gap: 12px; }
+        .gd-file-actions { flex-direction: row; width: 100%; }
+        .gd-file-actions button, .gd-file-actions a { flex-grow: 1; }
+        .gd-preview-modal-content { width: 95%; height: 85%; margin: 10% auto; }
+    }
+</style>
+
+<!-- 2. ESTRUCTURA HTML (Con nuevos datos) -->
+<div class="gestor-documental-app">
+    <div class="gd-header">
+        <h2>Biblioteca de Documentos</h2>
+        <input type="search" id="gd-search-input" placeholder="Buscar documentos...">
+    </div>
+    <div id="gd-main-content" class="gd-main-content">
+        <aside class="gd-sidebar">
+            <h3>Categorías</h3>
+            <ul id="gd-category-list" class="gd-category-list">
+                <li data-category="todos" class="active">Todos</li>
+                <li data-category="protocolos">Protocolos</li>
+                <li data-category="manuales">Manuales</li>
+                <li data-category="normativas">Normativas</li>
+                <li data-category="formularios">Formularios</li>
+            </ul>
+        </aside>
+        <main class="gd-document-list-container">
+            <ul id="gd-document-list"></ul>
+        </main>
+    </div>
+</div>
+
+<!-- Modal para la Vista Previa de Documentos -->
+<div id="gd-preview-modal" class="gd-preview-modal">
+    <div class="gd-preview-modal-content">
+        <span class="close-btn">&times;</span>
+        <iframe id="gd-preview-iframe" src="" frameborder="0"></iframe>
+    </div>
+</div>
+
+
+<!-- 3. JAVASCRIPT (Con mejoras de rendimiento y UX) -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+    const GOOGLE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS3ESKuhrm17qGeutNIYXxTCLWN0HlIkQaiMvoLnbQikvQFRIu-eqC7K0JcyDq5WvlallksejVJCeQ3/pub?gid=0&single=true&output=csv';
+
+    const docList = document.getElementById('gd-document-list');
+    const searchInput = document.getElementById('gd-search-input');
+    const categoryList = document.getElementById('gd-category-list');
+    const previewModal = document.getElementById('gd-preview-modal');
+    const previewIframe = document.getElementById('gd-preview-iframe');
+    const closeModalBtn = document.querySelector('.gd-preview-modal .close-btn');
+    let allDocuments = [];
+
+    function debounce(func, delay) {
+        let timeout;
+        return (...args) => {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(this, args), delay);
+        };
+    }
+
+    async function fetchDocuments() {
+        docList.innerHTML = '<div class="spinner"></div>';
+        
+        const cachedData = sessionStorage.getItem('bibliotecaDocumentosData'); // Clave de caché diferente
+        if (cachedData) {
+            allDocuments = JSON.parse(cachedData);
+            filterAndRender(); // Usar filter para aplicar la categoría inicial
+            return;
+        }
+
+        try {
+            const response = await fetch(`${GOOGLE_SHEET_URL}&t=${new Date().getTime()}`);
+            if (!response.ok) throw new Error('No se pudo cargar la base de datos.');
+            
+            const csvText = await response.text();
+            allDocuments = parseCSV(csvText);
+            
+            sessionStorage.setItem('bibliotecaDocumentosData', JSON.stringify(allDocuments));
+            
+            filterAndRender();
+        } catch (error) {
+            console.error('Error al cargar documentos:', error);
+            docList.innerHTML = `<li>Hubo un problema al cargar los documentos.</li>`;
+        }
+    }
+
+    function parseCSV(text) {
+        const lines = text.split(/\r\n|\n/);
+        const headers = lines[0].split(',').map(h => h.trim());
+        const documents = [];
+        for (let i = 1; i < lines.length; i++) {
+            if (lines[i]) {
+                const data = lines[i].split(',');
+                const docObject = {};
+                for (let j = 0; j < headers.length; j++) {
+                    docObject[headers[j]] = (data[j] || '').trim();
+                }
+                documents.push(docObject);
+            }
+        }
+        return documents;
+    }
+
+    function renderDocuments(documents) {
+        docList.innerHTML = '';
+        if (documents.length === 0) {
+            docList.innerHTML = '<li>No se encontraron documentos que coincidan con su búsqueda.</li>';
+            return;
+        }
+        documents.forEach(d => {
+            const item = document.createElement('li');
+            item.className = 'gd-document-item';
+            
+            const fileType = d.enlace ? d.enlace.split('.').pop().toLowerCase() : '';
+            const icon = getFileIcon(fileType);
+
+            // CORRECCIÓN: La vista previa ahora solo se activa para archivos PDF.
+            const isPdf = fileType === 'pdf';
+
+            item.innerHTML = `
+                <div class="gd-file-icon">${icon}</div>
+                <div class="gd-file-info">
+                    <h4>${d.nombre || 'Sin nombre'}</h4>
+                    <p>Versión: ${d.version || 'N/A'}</p>
+                </div>
+                <div class="gd-file-actions">
+                    ${isPdf ? `<button class="preview-btn" data-url="${d.enlace}">Vista Previa</button>` : ''}
+                    <a href="${d.enlace}" target="_blank" download>Descargar</a>
+                </div>
+            `;
+            docList.appendChild(item);
+        });
+    }
+
+    function getFileIcon(extension) {
+        switch (extension.toLowerCase()) {
+            case 'pdf':
+                return '<img src="https://img.icons8.com/color/48/pdf.png" alt="PDF">';
+            case 'doc':
+            case 'docx':
+                return '<img src="https://img.icons8.com/color/48/microsoft-word-2019--v2.png" alt="Word">';
+            case 'xls':
+            case 'xlsx':
+                return '<img src="https://img.icons8.com/color/48/microsoft-excel-2019--v2.png" alt="Excel">';
+            case 'ppt':
+            case 'pptx':
+                return '<img src="https://img.icons8.com/color/48/microsoft-powerpoint-2019--v2.png" alt="PowerPoint">';
+            case 'txt':
+                return '<img src="https://img.icons8.com/color/48/txt.png" alt="TXT">';
+            case 'csv':
+                return '<img src="https://img.icons8.com/fluency/48/csv.png" alt="CSV">';
+            case 'zip':
+            case '7z':
+                return '<img src="https://img.icons8.com/fluency/48/zip--v1.png" alt="ZIP">';
+            case 'rar':
+                return '<img src="https://img.icons8.com/fluency/48/winrar.png" alt="RAR">';
+            case 'jpg':
+            case 'jpeg':
+            case 'png':
+            case 'gif':
+            case 'webp':
+                return '<img src="https://img.icons8.com/color/48/image.png" alt="Imagen">';
+            case 'mp4':
+            case 'mov':
+            case 'avi':
+                return '<img src="https://img.icons8.com/color/48/video-file.png" alt="Video">';
+            case 'mp3':
+            case 'wav':
+                return '<img src="https://img.icons8.com/color/48/audio-file.png" alt="Audio">';
+            case 'html':
+            case 'htm':
+                return '<img src="https://img.icons8.com/color/48/source-code.png" alt="HTML">';
+            case 'js':
+            case 'ts':
+                return '<img src="https://img.icons8.com/color/48/javascript--v1.png" alt="JavaScript">';
+            case 'json':
+                return '<img src="https://img.icons8.com/fluency/48/code.png" alt="JSON">';
+            case 'xml':
+                return '<img src="https://img.icons8.com/fluency/48/xml-file.png" alt="XML">';
+            case 'exe':
+            case 'msi':
+                return '<img src="https://img.icons8.com/fluency/48/exe.png" alt="Ejecutable">';
+            default:
+                return '<img src="https://img.icons8.com/color/48/file.png" alt="Archivo">';
+        }
+    }
+    
+    function openPreviewModal(url) {
+        previewIframe.src = url;
+        previewModal.style.display = 'block';
+    }
+
+    function closePreviewModal() {
+        previewModal.style.display = 'none';
+        previewIframe.src = '';
+    }
+
+    function filterAndRender() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const activeCategory = document.querySelector('#gd-category-list li.active').dataset.category;
+        
+        let filteredDocs = allDocuments;
+
+        if (activeCategory !== 'todos') {
+            filteredDocs = filteredDocs.filter(d => d.categoria === activeCategory);
+        }
+
+        if (searchTerm) {
+            filteredDocs = filteredDocs.filter(d => d.nombre && d.nombre.toLowerCase().includes(searchTerm));
+        }
+
+        renderDocuments(filteredDocs);
+    }
+
+    searchInput.addEventListener('input', debounce(filterAndRender, 350));
+
+    categoryList.addEventListener('click', (e) => {
+        if (e.target.tagName === 'LI') {
+            document.querySelectorAll('#gd-category-list li').forEach(li => li.classList.remove('active'));
+            e.target.classList.add('active');
+            filterAndRender();
+        }
+    });
+    
+    docList.addEventListener('click', function(e) {
+        if (e.target.classList.contains('preview-btn')) {
+            openPreviewModal(e.target.dataset.url);
+        }
+    });
+
+    closeModalBtn.addEventListener('click', closePreviewModal);
+    previewModal.addEventListener('click', function(e) {
+        if (e.target === previewModal) {
+            closePreviewModal();
+        }
+    });
+
+    fetchDocuments();
+});
+</script>
